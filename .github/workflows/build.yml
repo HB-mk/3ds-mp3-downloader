@@ -10,17 +10,14 @@ jobs:
       - name: Code ophalen
         uses: actions/checkout@v4
 
-      - name: Map fixen
-        run: |
-          git config --global --add safe.directory /__w/3ds-mp3-downloader/3ds-mp3-downloader
+      - name: Map veilig instellen
+        run: git config --global --add safe.directory /__w/3ds-mp3-downloader/3ds-mp3-downloader
 
       - name: App compileren
-        run: |
-          make
-
+        run: make
+        
       - name: Upload het resultaat
         uses: actions/upload-artifact@v4
         with:
           name: Mijn-3DS-App
-          path: |
-            *.3dsx
+          path: 3ds-mp3-downloader.3dsx
