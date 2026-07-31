@@ -11,13 +11,14 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Map veilig instellen
-        run: git config --global --add safe.directory /__w/3ds-mp3-downloader/3ds-mp3-downloader
+        run: git config --global --add safe.directory '*'
 
-      - name: App compileren
-        run: make
+      - name: App direct compileren
+        run: |
+          arm-none-eabi-g++ -O2 -mword-relocations -fomit-frame-pointer -ffunction-sections -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -DARM11 -D_3DS -fno-rtti -fno-exceptions -std=gnu++11 -I. main.cpp -lctru -lm -specs=3dsx.specs -o 3ds-mp3-downloader.3dsx
 
       - name: Upload het resultaat
         uses: actions/upload-artifact@v4
         with:
           name: Mijn-3DS-App
-          path: "**/*.3dsx"
+          path: 3ds-mp3-downloader.3dsx
