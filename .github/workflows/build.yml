@@ -15,7 +15,8 @@ jobs:
 
       - name: App direct compileren
         run: |
-          arm-none-eabi-g++ -O2 -mword-relocations -fomit-frame-pointer -ffunction-sections -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -DARM11 -D_3DS -fno-rtti -fno-exceptions -std=gnu++11 -I. main.cpp -lctru -lm -specs=3dsx.specs -o 3ds-mp3-downloader.3dsx
+          $DEVKITARM/bin/arm-none-eabi-g++ -O2 -mword-relocations -fomit-frame-pointer -ffunction-sections -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -DARM11 -D_3DS -fno-rtti -fno-exceptions -std=gnu++11 -I$DEVKITPRO/libctru/include -I. main.cpp -L$DEVKITPRO/libctru/lib -lctru -lm -specs=3dsx.specs -o 3ds-mp3-downloader.elf
+          $DEVKITPRO/tools/bin/3dsxtool 3ds-mp3-downloader.elf 3ds-mp3-downloader.3dsx
 
       - name: Upload het resultaat
         uses: actions/upload-artifact@v4
