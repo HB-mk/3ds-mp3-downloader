@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Denver Video Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#141c31;--panel2:#1b2741;--text:#eef3ff;--muted:#a9b5ce;--accent:#69a7ff;--accent2:#8b7cff;--line:#2a3856;--good:#58d6a0;--warn:#ffd27a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172747 0,#0b1020 55%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1120px;margin:auto;padding:28px 20px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+h1{font-size:clamp(26px,4vw,38px);margin:0;letter-spacing:-.04em}.sub{color:var(--muted);margin:6px 0 0}.pill{border:1px solid #35517b;background:#162844;color:#b9d8ff;padding:7px 12px;border-radius:999px;font-size:13px}
+.panel{background:linear-gradient(145deg,#17223a,#111a2d);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 16px 50px #0003}
+.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.pick{display:inline-flex;align-items:center;gap:9px;background:linear-gradient(110deg,var(--accent),var(--accent2));color:#081326;font-weight:750;border:0;border-radius:12px;padding:12px 17px;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 15px;cursor:pointer}
+#files{display:none}.hint{color:var(--muted);font-size:13px;margin:14px 0 0}.status{margin-top:16px;padding:12px 14px;border-radius:12px;background:#0d1629;border:1px solid var(--line);color:var(--muted);min-height:46px}
+.progress{height:7px;background:#27344e;border-radius:99px;overflow:hidden;margin-top:12px}.bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:30px 2px 14px;flex-wrap:wrap}.toolbar h2{margin:0;font-size:20px}.count{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:17px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0}
+.thumb{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:linear-gradient(135deg,#25395c,#111a2d)}
+.thumb.empty{display:grid;place-items:center;color:#8da2c7;font-size:40px}
+.info{padding:13px}.filename{font-weight:650;overflow-wrap:anywhere;margin:0 0 5px}.meta{font-size:12px;color:var(--muted);margin-bottom:12px}.card-progress{display:flex;align-items:center;gap:8px;margin:8px 0 12px;font-size:12px;color:var(--muted)}.card-progress .progress{flex:1;margin:0;height:7px}.percent{min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
+.cardactions{display:flex;gap:8px}.cardactions button,.cardactions a{flex:1;text-align:center;text-decoration:none;font-size:13px;padding:9px 7px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer}
+.cardactions a.download{background:#173d37;border-color:#276a59;color:#a8f3d4}
+.emptyState{text-align:center;padding:46px 16px;color:var(--muted);border:1px dashed #344461;border-radius:16px}
+.note{font-size:13px;color:var(--muted);margin-top:18px}.note strong{color:var(--warn)}
+dialog{border:1px solid var(--line);border-radius:18px;background:#0d1629;color:var(--text);width:min(900px,94vw);padding:16px}
+dialog::backdrop{background:#020611cc}dialog video{width:100%;max-height:70vh;background:#000;border-radius:10px} .modalhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.modalhead strong{overflow-wrap:anywhere}
+@media(max-width:600px){main{padding:20px 13px}.panel{padding:16px}.grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:11px}.info{padding:10px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div><h1>🎬 Denver Video Studio</h1><p class="sub">Haal je camera-opnamen binnen, maak MP4-video's en bekijk ze in je eigen filmgalerij.</p></div>
+    <span class="pill">Chromebook · Chrome</span>
+  </header>
+
+  <section class="panel">
+    <div class="actions">
+      <button class="pick" id="connectFolder">＋ Geef cameramap toegang</button>
+      <label class="secondary" for="files" style="cursor:pointer">Losse AVI's kiezen</label>
+      <input id="files" type="file" accept=".avi,video/avi,video/x-msvideo" multiple>
+      <button class="secondary" id="convertAll" disabled>Converteer alles naar MP4</button>
+    </div>
+    <p class="hint">Sluit je Denver-camera via USB aan en klik één keer op ‘Geef cameramap toegang’. Kies de cameramap; daarna zoekt het programma zelf alle AVI-bestanden in die map en zet ze klaar. ChromeOS vereist deze eenmalige toestemming en laat een webpagina niet ongemerkt USB-opslag uitlezen.</p>
+    <div class="status" id="status" role="status" aria-live="polite">Nog geen video's gekozen.</div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <p class="hint">De omzetting gebeurt in je browser met FFmpeg. Per video zie je het eigen voortgangspercentage. De eerste keer worden de benodigde omzettingsbestanden via internet geladen. Grote video's kunnen even duren en vragen voldoende geheugen.</p>
+  </section>
+
+  <div class="toolbar"><h2>Mijn video's</h2><span class="count" id="count">0 video's</span></div>
+  <section class="grid" id="gallery">
+    <div class="emptyState" style="grid-column:1/-1">📁<br><strong>Je filmgalerij is nog leeg</strong><br>Kies hierboven AVI-video's van je camera.</div>
+  </section>
+  <p class="note"><strong>Let op:</strong> MP4-bestanden worden na het converteren gedownload. Bewaar ze in de map Downloads van je Chromebook. Deze pagina uploadt je video's niet naar een server.</p>
+</main>
+
+<dialog id="player">
+  <div class="modalhead"><strong id="playingName">Video</strong><button class="secondary" id="closePlayer">Sluiten ✕</button></div>
+  <video id="preview" controls playsinline></video>
+</dialog>
+
+<script type="module">
+const $ = s => document.querySelector(s);
+const fileInput = $('#files'), gallery = $('#gallery'), statusBox = $('#status'), bar = $('#bar');
+const convertAll = $('#convertAll'), count = $('#count'), connectFolder = $('#connectFolder');
+const records = [];
+let ffmpegInstance = null, ffmpegLoading = null, activeRecord = null;
+
+function say(message, progress=null) {
+  statusBox.textContent = message;
+  if (progress !== null) bar.style.width = `${Math.max(0,Math.min(100,progress))}%`;
+}
+function fmtBytes(bytes) {
+  if (!bytes) return '0 B';
+  const units=['B','KB','MB','GB']; let i=0,n=bytes;
+  while(n>=1024 && i<units.length-1){n/=1024;i++;}
+  return `${n.toFixed(i?1:0)} ${units[i]}`;
+}
+function safeName(name) { return name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N}_-]+/gu,'_').slice(0,80) || 'video'; }
+
+async function getFFmpeg() {
+  if (ffmpegInstance) return ffmpegInstance;
+  if (ffmpegLoading) return ffmpegLoading;
+  ffmpegLoading = (async () => {
+    say('Laden van de video-omzetter…', 3);
+    const { FFmpeg } = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js');
+    const { toBlobURL } = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js');
+    const base = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
+    const ff = new FFmpeg();
+    ff.on('log', ({message}) => {
+      if (message && /error/i.test(message)) console.warn(message);
+    });
+    // Maak een kleine worker-startfile op dezelfde (lokale/blob-) oorsprong.
+    // Die importeert het officiële FFmpeg-workerbestand als ES-module.
+    const workerModule = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/worker.js';
+    const workerBootstrap = URL.createObjectURL(new Blob(
+      [`import "${workerModule}";`], {type:'text/javascript'}
+    ));
+    ff.on('progress', ({progress}) => {
+      if (!activeRecord) return;
+      const pct = Math.max(0, Math.min(100, Math.round(progress * 100)));
+      activeRecord.progress = pct;
+      if (activeRecord.progressLabel) activeRecord.progressLabel.textContent = `${pct}%`;
+      if (activeRecord.progressBar) activeRecord.progressBar.style.width = `${pct}%`;
+      say(`Omzetten: ${activeRecord.name} (${pct}%)`, pct);
+    });
+    try {
+      await ff.load({
+        classWorkerURL: workerBootstrap,
+        coreURL: await toBlobURL(`${base}/ffmpeg-core.js`, 'text/javascript'),
+        wasmURL: await toBlobURL(`${base}/ffmpeg-core.wasm`, 'application/wasm')
+      });
+    } finally {
+      URL.revokeObjectURL(workerBootstrap);
+    }
+    ffmpegInstance = ff;
+    return ff;
+  })();
+  try { return await ffmpegLoading; }
+  finally { ffmpegLoading = null; }
+}
+
+function updateCount() {
+  count.textContent = `${records.length} ${records.length===1?'video':'video’s'}`;
+  convertAll.disabled = !records.some(r => !r.mp4Blob) || records.some(r => r.busy);
+}
+function makeCard(record) {
+  const card = document.createElement('article'); card.className='card';
+  const image = document.createElement('img'); image.className='thumb'; image.alt=`Voorbeeldbeeld van ${record.name}`;
+  image.src = record.thumbUrl || '';
+  if (!record.thumbUrl) { image.style.display='none'; const empty=document.createElement('div'); empty.className='thumb empty'; empty.textContent='🎞️'; card.append(empty); }
+  else card.append(image);
+  const info=document.createElement('div'); info.className='info';
+  const title=document.createElement('p'); title.className='filename'; title.textContent=record.name;
+  const meta=document.createElement('div'); meta.className='meta'; meta.textContent=`${fmtBytes(record.file.size)} · ${record.mp4Blob?'MP4 klaar':'AVI · nog niet omgezet'}`;
+  const progressRow=document.createElement('div'); progressRow.className='card-progress';
+  const progressTrack=document.createElement('div'); progressTrack.className='progress';
+  const progressFill=document.createElement('div'); progressFill.className='bar';
+  progressFill.style.width=`${record.progress||0}%`; progressTrack.append(progressFill);
+  const progressLabel=document.createElement('span'); progressLabel.className='percent';
+  progressLabel.textContent=record.mp4Blob?'100%':`${record.progress||0}%`;
+  progressRow.append(progressTrack,progressLabel);
+  const actions=document.createElement('div'); actions.className='cardactions';
+  const play=document.createElement('button'); play.textContent='▶ Bekijken'; play.onclick=()=>openVideo(record);
+  const download=document.createElement('a'); download.className='download'; download.textContent=record.mp4Blob?'↓ MP4 opslaan':'Nog geen MP4'; download.href=record.mp4Blob?record.mp4Url:'#'; download.download=`${safeName(record.name)}.mp4`;
+  if(!record.mp4Blob) download.style.opacity='.45';
+  actions.append(play,download); info.append(title,meta,progressRow,actions); card.append(info);
+  record.card=card; record.meta=meta; record.download=download; record.progressBar=progressFill; record.progressLabel=progressLabel;
+  return card;
+}
+function render() {
+  gallery.replaceChildren();
+  if (!records.length) {
+    const empty=document.createElement('div'); empty.className='emptyState'; empty.style.gridColumn='1/-1';
+    empty.innerHTML='📁<br><strong>Je filmgalerij is nog leeg</strong><br>Kies hierboven AVI-video’s van je camera.';
+    gallery.append(empty);
+  } else records.forEach(r=>gallery.append(makeCard(r)));
+  updateCount();
+}
+function captureThumbnail(blob) {
+  return new Promise(resolve=>{
+    const url=URL.createObjectURL(blob), video=document.createElement('video');
+    video.muted=true; video.playsInline=true; video.preload='metadata'; video.src=url;
+    const finish=value=>{URL.revokeObjectURL(url);resolve(value);};
+    video.onloadeddata=()=>{
+      try { video.currentTime=Math.min(1,Math.max(0,(video.duration||1)*.15)); } catch { finish(null); }
+    };
+    video.onseeked=()=>{
+      try {
+        const canvas=document.createElement('canvas'); canvas.width=480; canvas.height=270;
+        const ctx=canvas.getContext('2d'); const scale=Math.max(480/video.videoWidth,270/video.videoHeight);
+        const w=video.videoWidth*scale,h=video.videoHeight*scale;
+        ctx.drawImage(video,(480-w)/2,(270-h)/2,w,h);
+        canvas.toBlob(b=>finish(b?URL.createObjectURL(b):null),'image/jpeg',.82);
+      } catch { finish(null); }
+    };
+    video.onerror=()=>finish(null);
+    setTimeout(()=>finish(null),12000);
+  });
+}
+async function convert(record) {
+  if(record.mp4Blob || record.busy) return;
+  record.busy=true; record.progress=0; activeRecord=record; updateCount(); render();
+  try {
+    const ff=await getFFmpeg();
+    const inputName=`input_${record.id}.avi`, outputName=`output_${record.id}.mp4`;
+    say(`Bezig met omzetten: ${record.name}`, 0);
+    await ff.writeFile(inputName,new Uint8Array(await record.file.arrayBuffer()));
+    const result=await ff.exec(['-i',inputName,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-movflags','+faststart',outputName]);
+    if(result !== 0) throw new Error('FFmpeg kon deze AVI niet omzetten.');
+    const data=await ff.readFile(outputName);
+    record.mp4Blob=new Blob([data.buffer],{type:'video/mp4'});
+    record.progress=100;
+    record.mp4Url=URL.createObjectURL(record.mp4Blob);
+    record.thumbUrl=await captureThumbnail(record.mp4Blob);
+    await ff.deleteFile(inputName); await ff.deleteFile(outputName);
+    say(`Klaar: ${record.name} is omgezet naar MP4.`,100);
+  } catch(err) {
+    console.error(err);
+    say(`Omzetten mislukt voor ${record.name}: ${err.message || err}. Probeer een kleinere video of een andere AVI.`);
+  } finally {
+    record.busy=false;
+    if(activeRecord===record) activeRecord=null;
+    render();
+  }
+}
+function openVideo(record) {
+  if(!record.mp4Url) { say('Zet deze AVI eerst om naar MP4.'); return; }
+  $('#playingName').textContent=record.name;
+  const video=$('#preview'); video.src=record.mp4Url;
+  $('#player').showModal(); video.play().catch(()=>{});
+}
+$('#closePlayer').onclick=()=>{ $('#preview').pause(); $('#preview').removeAttribute('src'); $('#preview').load(); $('#player').close(); };
+async function addAviFiles(files) {
+  let added=0;
+  for(const file of files) {
+    if(!file.name.toLowerCase().endsWith('.avi')) continue;
+    if(records.some(r=>r.name===file.name && r.file.size===file.size)) continue;
+    records.push({id:records.length+1,name:file.name,file,mp4Blob:null,mp4Url:null,thumbUrl:null,busy:false,progress:0});
+    added++;
+  }
+  render();
+  say(added?`${added} AVI-video('s) gevonden. Ze staan klaar om automatisch om te zetten.`:'Geen nieuwe AVI-bestanden gevonden.');
+  if(added) {
+    for(const record of records.filter(r=>!r.mp4Blob && !r.busy)) await convert(record);
+  }
+}
+connectFolder.addEventListener('click', async()=>{
+  if(!('showDirectoryPicker' in window)) {
+    say('Deze Chrome-versie ondersteunt geen maptoegang. Gebruik ‘Losse AVI’s kiezen’ als alternatief.');
+    return;
+  }
+  try {
+    const dir = await window.showDirectoryPicker({mode:'read'});
+    say('Cameramap wordt doorzocht…');
+    const files=[];
+    for await (const entry of dir.values()) {
+      if(entry.kind === 'file' && entry.name.toLowerCase().endsWith('.avi')) {
+        files.push(await entry.getFile());
+      }
+    }
+    await addAviFiles(files);
+  } catch(err) {
+    if(err.name !== 'AbortError') say(`Map kon niet worden gelezen: ${err.message || err}`);
+  }
+});
+fileInput.addEventListener('change', async()=>{
+  await addAviFiles([...fileInput.files]);
+  fileInput.value='';
+});
+convertAll.onclick=async()=>{
+  convertAll.disabled=true;
+  const pending=records.filter(r=>!r.mp4Blob);
+  for(let i=0;i<pending.length;i++){
+    say(`Video ${i+1} van ${pending.length} wordt verwerkt…`);
+    await convert(pending[i]);
+  }
+  say('Alle mogelijke video’s zijn verwerkt.',100);
+  updateCount();
+};
+window.addEventListener('beforeunload',()=>{
+  for(const r of records){ if(r.mp4Url)URL.revokeObjectURL(r.mp4Url); if(r.thumbUrl)URL.revokeObjectURL(r.thumbUrl); }
+});
+</script>
+</body>
+</html>
